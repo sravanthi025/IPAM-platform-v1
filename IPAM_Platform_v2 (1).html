@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IPAM — Intensive Program Assessment Manager</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600;700&display=swap');
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --ink:#0C1220;--ink2:#1E2D45;--slate:#374B65;--muted:#6B7E96;
+  --border:#D4DCE8;--border2:#E8EDF5;--surface:#F4F7FB;--white:#FFFFFF;
+  --blue:#1A4FD8;--blue-l:#EBF0FD;
+  --teal:#0B7B6B;--teal-l:#E6F5F2;
+  --amber:#B45309;--amber-l:#FEF3C7;
+  --red:#C0392B;--red-l:#FEE8E6;
+  --green:#166534;--green-l:#DCFCE7;
+  --purple:#5B21B6;--purple-l:#EDE9FE;
+  --p1:#1A4FD8;--p1-l:#EBF0FD;
+  --p2:#0B7B6B;--p2-l:#E6F5F2;
+  --p3:#7C3AED;--p3-l:#EDE9FE;
+  --p4:#B45309;--p4-l:#FEF3C7;
+  --r:6px;--rl:10px;
+  --sh:0 1px 3px rgba(12,18,32,.08),0 1px 2px rgba(12,18,32,.06);
+  --shm:0 4px 16px rgba(12,18,32,.10);
+}
+body{font-family:'Inter',sans-serif;background:var(--surface);color:var(--ink);font-size:14px;line-height:1.5;min-height:100vh}
+.app{display:flex;height:100vh;overflow:hidden}
+.sb{width:220px;min-width:220px;background:var(--ink);display:flex;flex-direction:column;overflow-y:auto;z-index:100}
+.sb-brand{padding:18px 16px 14px;border-bottom:1px solid rgba(255,255,255,.08)}
+.brand-logo{font-family:'IBM Plex Mono',monospace;font-size:15px;font-weight:500;color:#fff;letter-spacing:.04em}
+.brand-sub{font-size:10px;color:rgba(255,255,255,.32);letter-spacing:.06em;text-transform:uppercase;margin-top:2px}
+.sb-role{padding:10px 16px;border-bottom:1px solid rgba(255,255,255,.06)}
+.rl{font-size:10px;color:rgba(255,255,255,.32);text-transform:uppercase;letter-spacing:.08em}
+.rs{margin-top:5px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.1);border-radius:var(--r);color:#fff;font-family:'Inter',sans-serif;font-size:12px;padding:5px 9px;width:100%;cursor:pointer;outline:none}
+.rs option{background:var(--ink2);color:#fff}
+.sb-phases{padding:10px 16px;border-bottom:1px solid rgba(255,255,255,.06)}
+.ph-lbl{font-size:10px;color:rgba(255,255,255,.28);text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px}
+.ph-pill{display:flex;align-items:center;gap:7px;padding:5px 8px;border-radius:4px;cursor:pointer;transition:background .12s;margin-bottom:2px}
+.ph-pill:hover{background:rgba(255,255,255,.08)}
+.ph-pill.sel{background:rgba(255,255,255,.13)}
+.ph-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.ph-name{font-size:11.5px;color:rgba(255,255,255,.68);font-weight:500}
+.ph-cnt{margin-left:auto;font-size:10px;color:rgba(255,255,255,.32);font-family:'IBM Plex Mono',monospace}
+.sb-nav{flex:1;padding:8px 0}
+.ns{font-size:10px;color:rgba(255,255,255,.27);text-transform:uppercase;letter-spacing:.08em;padding:12px 16px 5px}
+.ni{display:flex;align-items:center;gap:9px;padding:8px 16px;cursor:pointer;color:rgba(255,255,255,.57);font-size:12.5px;font-weight:500;transition:background .12s,color .12s;border-left:3px solid transparent}
+.ni:hover{background:rgba(255,255,255,.06);color:rgba(255,255,255,.9)}
+.ni.active{background:rgba(26,79,216,.22);color:#fff;border-left-color:#4A8EFF}
+.ni-ic{width:15px;text-align:center;font-size:13px}
+.nbadge{margin-left:auto;background:var(--red);color:#fff;font-size:10px;font-weight:600;padding:1px 6px;border-radius:10px}
+.nbadge.w{background:var(--amber)}
+.main{flex:1;overflow-y:auto;display:flex;flex-direction:column}
+.topbar{background:var(--white);border-bottom:1px solid var(--border);padding:0 24px;height:52px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:50;flex-shrink:0}
+.tb-title{font-size:14px;font-weight:600;color:var(--ink);flex:1}
+.tb-meta{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted);padding:3px 9px;background:var(--surface);border-radius:var(--r);border:1px solid var(--border2)}
+.page{padding:20px 24px;flex:1}
+.page.hidden{display:none}
+.btn{display:inline-flex;align-items:center;gap:5px;padding:6px 13px;border-radius:var(--r);font-family:'Inter',sans-serif;font-size:12.5px;font-weight:500;cursor:pointer;border:none;transition:opacity .12s,transform .08s;white-space:nowrap}
+.btn:hover{opacity:.85}.btn:active{transform:scale(.98)}
+.btn-primary{background:var(--blue);color:#fff}
+.btn-secondary{background:var(--white);color:var(--ink2);border:1px solid var(--border)}
+.btn-teal{background:var(--teal);color:#fff}
+.btn-ghost{background:transparent;color:var(--blue);padding:3px 7px;font-size:11.5px}
+.btn-sm{padding:4px 10px;font-size:11.5px}
+.card{background:var(--white);border:1px solid var(--border);border-radius:var(--rl);box-shadow:var(--sh)}
+.ch{padding:12px 16px;border-bottom:1px solid var(--border2);display:flex;align-items:center;gap:9px}
+.ct{font-size:13px;font-weight:600;color:var(--ink);flex:1}
+.cb{padding:16px}
+.badge{display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:4px;font-size:11px;font-weight:600;white-space:nowrap}
+.bb{background:var(--blue-l);color:var(--blue)}
+.bt{background:var(--teal-l);color:var(--teal)}
+.ba{background:var(--amber-l);color:var(--amber)}
+.br{background:var(--red-l);color:var(--red)}
+.bg{background:var(--green-l);color:var(--green)}
+.bp{background:var(--purple-l);color:var(--purple)}
+.bs{background:var(--border2);color:var(--slate)}
+.bp1{background:var(--p1-l);color:var(--p1)}
+.bp2{background:var(--p2-l);color:var(--p2)}
+.bp3{background:var(--p3-l);color:var(--p3)}
+.bp4{background:var(--p4-l);color:var(--p4)}
+.tag{display:inline-block;background:var(--surface);border:1px solid var(--border);border-radius:4px;font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--slate);padding:1px 6px}
+.sc{background:var(--white);border:1px solid var(--border);border-radius:var(--rl);padding:14px 16px;box-shadow:var(--sh)}
+.sl{font-size:10.5px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+.sv{font-size:25px;font-weight:700;color:var(--ink);margin-top:3px;line-height:1}
+.sd{font-size:11px;color:var(--muted);margin-top:4px}
+.sd.up{color:var(--green)}.sd.w{color:var(--amber)}.sd.dn{color:var(--red)}
+.grid{display:grid;gap:14px}
+.g4{grid-template-columns:repeat(4,1fr)}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g2{grid-template-columns:repeat(2,1fr)}
+.pw{background:var(--white);border:1px solid var(--border);border-radius:var(--rl);box-shadow:var(--sh);margin-bottom:18px}
+.pt{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;padding:12px 16px 0}
+.pps{padding:10px 16px 14px}
+.ppl{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.pch{display:flex;padding-left:96px;margin-bottom:5px}
+.pcol{flex:1;font-size:9.5px;font-weight:600;color:var(--muted);text-transform:uppercase;text-align:center;letter-spacing:.04em}
+.pr{display:flex;align-items:center;gap:0;margin-bottom:5px}
+.pb-l{font-family:'IBM Plex Mono',monospace;font-size:11.5px;font-weight:500;color:var(--ink2);width:96px;flex-shrink:0;display:flex;flex-direction:column;gap:1px}
+.pb-s{font-size:9.5px;color:var(--muted);font-family:'Inter',sans-serif}
+.pstages{display:flex;flex:1;height:27px}
+.ps{display:flex;align-items:center;justify-content:center;flex:1;font-size:9.5px;font-weight:600;text-align:center;position:relative;letter-spacing:.02em}
+.ps:not(:last-child)::after{content:'';position:absolute;right:-5px;top:50%;transform:translateY(-50%);width:0;height:0;border-top:6px solid transparent;border-bottom:6px solid transparent;border-left:5px solid currentColor;z-index:1;opacity:.28}
+.ps.done{background:var(--teal-l);color:var(--teal)}
+.ps.active{background:var(--blue-l);color:var(--blue);box-shadow:inset 0 0 0 1.5px var(--blue)}
+.ps.blocked{background:var(--red-l);color:var(--red)}
+.ps.pending{background:var(--border2);color:var(--muted)}
+.ps:first-child{border-radius:3px 0 0 3px}
+.ps:last-child{border-radius:0 3px 3px 0}
+.ps:last-child::after{display:none}
+.pstat{margin-left:11px;min-width:128px}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+thead tr{background:var(--surface)}
+th{text-align:left;font-size:10.5px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;padding:9px 13px;border-bottom:1px solid var(--border);white-space:nowrap}
+td{padding:10px 13px;border-bottom:1px solid var(--border2);font-size:12.5px;color:var(--ink2);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tbody tr:hover{background:var(--surface)}
+.mono{font-family:'IBM Plex Mono',monospace;font-size:11.5px}
+.cli{display:flex;align-items:center;gap:9px;padding:8px 11px;border-radius:var(--r);border:1px solid var(--border2);background:var(--surface);cursor:pointer;transition:background .1s;margin-bottom:3px}
+.cli:hover{background:var(--blue-l);border-color:var(--blue)}
+.cli.chk{background:var(--teal-l);border-color:var(--teal)}
+.clb{width:15px;height:15px;border-radius:3px;border:2px solid var(--border);flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:9px;color:transparent}
+.cli.chk .clb{background:var(--teal);border-color:var(--teal);color:#fff}
+.clt{font-size:12.5px;color:var(--ink2)}
+.cli.chk .clt{color:var(--teal)}
+.cla{margin-left:auto;font-size:9.5px;background:var(--blue-l);color:var(--blue);padding:1px 5px;border-radius:3px;font-weight:600}
+.clm{margin-left:auto;font-size:9.5px;background:var(--amber-l);color:var(--amber);padding:1px 5px;border-radius:3px;font-weight:600}
+.fg{display:flex;flex-direction:column;gap:5px;margin-bottom:14px}
+.fl{font-size:11.5px;font-weight:600;color:var(--ink2)}
+.fh{font-size:10.5px;color:var(--muted)}
+.fi,.fs,.fta{background:var(--white);border:1px solid var(--border);border-radius:var(--r);font-family:'Inter',sans-serif;font-size:12.5px;color:var(--ink);padding:7px 11px;outline:none;transition:border-color .12s,box-shadow .12s;width:100%}
+.fi:focus,.fs:focus,.fta:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(26,79,216,.1)}
+.fta{resize:vertical;min-height:70px}
+.fr2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.uzone{border:2px dashed var(--border);border-radius:var(--rl);padding:26px 20px;text-align:center;cursor:pointer;transition:border-color .12s,background .12s}
+.uzone:hover{border-color:var(--blue);background:var(--blue-l)}
+.ui{font-size:24px;margin-bottom:6px}
+.ut{font-size:12.5px;color:var(--muted)}
+.ut strong{color:var(--blue)}
+.notif{display:flex;align-items:flex-start;gap:9px;padding:9px 13px;border-radius:var(--r);border-left:3px solid;font-size:12px;margin-bottom:7px}
+.ne{background:var(--red-l);border-color:var(--red)}
+.nw{background:var(--amber-l);border-color:var(--amber)}
+.ni2{background:var(--blue-l);border-color:var(--blue)}
+.nok{background:var(--green-l);border-color:var(--green)}
+.nb{flex:1;color:var(--ink2)}
+.nt{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--muted);white-space:nowrap}
+.modal-bd{position:fixed;inset:0;background:rgba(12,18,32,.42);display:flex;align-items:center;justify-content:center;z-index:200;padding:20px}
+.modal-bd.hidden{display:none}
+.modal{background:var(--white);border-radius:var(--rl);box-shadow:var(--shm);width:100%;max-width:540px;max-height:92vh;overflow-y:auto;animation:mIn .16s ease}
+@keyframes mIn{from{opacity:0;transform:scale(.96) translateY(6px)}to{opacity:1;transform:none}}
+.mh{padding:16px 18px;border-bottom:1px solid var(--border2);display:flex;align-items:center;gap:9px}
+.mt{font-size:14px;font-weight:600;color:var(--ink);flex:1}
+.mx{cursor:pointer;color:var(--muted);font-size:17px;width:26px;height:26px;display:flex;align-items:center;justify-content:center;border-radius:4px}
+.mx:hover{background:var(--surface);color:var(--ink)}
+.mbody{padding:18px}
+.mftr{padding:12px 18px;border-top:1px solid var(--border2);display:flex;gap:9px;justify-content:flex-end}
+#tc{position:fixed;bottom:20px;right:20px;display:flex;flex-direction:column;gap:7px;z-index:300}
+.toast{display:flex;align-items:center;gap:9px;background:var(--ink);color:#fff;padding:9px 14px;border-radius:var(--r);font-size:12.5px;box-shadow:var(--shm);animation:tIn .18s ease;max-width:300px}
+@keyframes tIn{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:none}}
+.toast.ok{background:var(--teal)}.toast.err{background:var(--red)}.toast.warn{background:var(--amber);color:var(--ink)}
+.lv{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}
+.lvi{background:var(--surface);border:1px solid var(--border2);border-radius:var(--r);padding:9px 11px}
+.lvl{font-size:9.5px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.lvv{font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--blue);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;margin-top:3px}
+.lvv:hover{text-decoration:underline}
+.pbar{height:5px;background:var(--border2);border-radius:10px;overflow:hidden;margin-top:5px}
+.pf{height:100%;border-radius:10px;background:var(--blue);transition:width .35s ease}
+.pf.done{background:var(--teal)}.pf.blk{background:var(--red)}
+.sdiv{display:flex;align-items:center;gap:10px;margin:16px 0 10px}
+.sdl{font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);white-space:nowrap}
+.sdline{flex:1;height:1px;background:var(--border2)}
+.callout{padding:10px 13px;border-radius:var(--r);border-left:3px solid;margin-bottom:12px;font-size:12px}
+.cw{background:var(--amber-l);border-color:var(--amber);color:var(--ink2)}
+.ci{background:var(--blue-l);border-color:var(--blue);color:var(--ink2)}
+.divider{height:1px;background:var(--border2);margin:12px 0}
+.mb14{margin-bottom:14px}.mb20{margin-bottom:20px}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:10px}
+::-webkit-scrollbar-thumb:hover{background:var(--muted)}
+</style>
+</head>
+<body>
+<div class="app">
+<nav class="sb">
+  <div class="sb-brand">
+    <div class="brand-logo">IPAM</div>
+    <div class="brand-sub">Assessment Manager</div>
+  </div>
+  <div class="sb-role">
+    <div class="rl">Viewing as</div>
+    <select class="rs" id="roleSelect" onchange="switchRole(this.value)">
+      <option value="ops">Operations / Admin</option>
+      <option value="onground">On-Ground Team</option>
+      <option value="content">Content Team</option>
+      <option value="assessment">Assessment Team</option>
+    </select>
+  </div>
+  <div class="sb-phases">
+    <div class="ph-lbl">Active Phases</div>
+    <div id="phPills"></div>
+  </div>
+  <div class="sb-nav" id="sbNav"></div>
+</nav>
+
+<div class="main">
+  <div class="topbar">
+    <div class="tb-title" id="tbTitle">Operations Dashboard</div>
+    <div style="display:flex;align-items:center;gap:9px">
+      <span class="tb-meta" id="pfLabel">All Phases</span>
+      <button class="btn btn-secondary btn-sm">🔔</button>
+      <button class="btn btn-secondary btn-sm">AK</button>
+    </div>
+  </div>
+  <div class="page" id="page-dashboard"></div>
+  <div class="page hidden" id="page-enrollments"></div>
+  <div class="page hidden" id="page-students"></div>
+  <div class="page hidden" id="page-schedule"></div>
+  <div class="page hidden" id="page-syllabus"></div>
+  <div class="page hidden" id="page-configs"></div>
+  <div class="page hidden" id="page-assessments"></div>
+  <div class="page hidden" id="page-checklist"></div>
+  <div class="page hidden" id="page-invitations"></div>
+  <div class="page hidden" id="page-links"></div>
+  <div class="page hidden" id="page-reports"></div>
+</div>
+</div>
+
+<div class="modal-bd hidden" id="mBd">
+  <div class="modal">
+    <div class="mh"><span class="mt" id="mTtl"></span><span class="mx" onclick="closeModal()">✕</span></div>
+    <div class="mbody" id="mBody"></div>
+    <div class="mftr" id="mFtr"></div>
+  </div>
+</div>
+<div id="tc"></div>
+
+<script>
+const PHASES=[
+  {id:1,label:'Phase 1',cadence:'Weekly',   color:'var(--p1)',light:'var(--p1-l)',bc:'bp1'},
+  {id:2,label:'Phase 2',cadence:'Bi-Weekly',color:'var(--p2)',light:'var(--p2-l)',bc:'bp2'},
+  {id:3,label:'Phase 3',cadence:'Weekly',   color:'var(--p3)',light:'var(--p3-l)',bc:'bp3'},
+  {id:4,label:'Phase 4',cadence:'Bi-Weekly',color:'var(--p4)',light:'var(--p4-l)',bc:'bp4'},
+];
+
+const ENROLLMENTS=[
+  {id:'E01',batch:'B1',phase:1,domain:'WebDev',startDate:'2025-01-06',curWeek:8, totWeeks:10,status:'active',  asmCount:8},
+  {id:'E02',batch:'B1',phase:2,domain:'WebDev',startDate:'2025-03-03',curWeek:3, totWeeks:6, status:'active',  asmCount:3},
+  {id:'E03',batch:'B2',phase:1,domain:'WebDev',startDate:'2025-01-06',curWeek:8, totWeeks:10,status:'active',  asmCount:8},
+  {id:'E04',batch:'B3',phase:1,domain:'WebDev',startDate:'2025-02-03',curWeek:5, totWeeks:10,status:'active',  asmCount:5},
+  {id:'E05',batch:'B3',phase:3,domain:'WebDev',startDate:'2025-04-07',curWeek:2, totWeeks:8, status:'active',  asmCount:2},
+  {id:'E06',batch:'B4',phase:2,domain:'WebDev',startDate:'2025-02-17',curWeek:4, totWeeks:6, status:'active',  asmCount:4},
+  {id:'E07',batch:'B5',phase:1,domain:'WebDev',startDate:'2025-03-03',curWeek:3, totWeeks:10,status:'active',  asmCount:3},
+  {id:'E08',batch:'B5',phase:4,domain:'WebDev',startDate:'2025-04-14',curWeek:1, totWeeks:4, status:'blocked', asmCount:0},
+  {id:'E09',batch:'B6',phase:3,domain:'WebDev',startDate:'2025-03-17',curWeek:4, totWeeks:8, status:'active',  asmCount:4},
+  {id:'E10',batch:'B7',phase:2,domain:'WebDev',startDate:'2025-04-07',curWeek:2, totWeeks:6, status:'active',  asmCount:2},
+];
+
+const PIPELINE={
+  E01:['done','done','done','done','done','done'],
+  E02:['done','done','done','active','pending','pending'],
+  E03:['done','done','done','done','active','pending'],
+  E04:['done','done','active','pending','pending','pending'],
+  E05:['done','active','pending','pending','pending','pending'],
+  E06:['done','done','done','done','done','done'],
+  E07:['done','done','done','active','pending','pending'],
+  E08:['blocked','pending','pending','pending','pending','pending'],
+  E09:['done','done','done','done','active','pending'],
+  E10:['done','done','active','pending','pending','pending'],
+};
+const SNAMES=['Data','Config','Create','Validate','Publish','Invite'];
+
+const ASSESSMENTS=[
+  {id:'ASM-001',eid:'E01',batch:'B1',phase:1,week:'W8', type:'Main',title:'Intensive_WebDev_B1_P1_W8_Main', status:'Published', config:'CFG-001',publishedAt:'Today 09:14',invTotal:143,invSent:143,sections:['Technical MCQs','Programming','React JS Coding','SQL Coding']},
+  {id:'ASM-002',eid:'E02',batch:'B1',phase:2,week:'W3', type:'Main',title:'Intensive_WebDev_B1_P2_W3_Main', status:'Draft',     config:'CFG-001',publishedAt:'—',          invTotal:143,invSent:0,  sections:['Technical MCQs','Programming','React JS Coding','SQL Coding']},
+  {id:'ASM-003',eid:'E03',batch:'B2',phase:1,week:'W8', type:'Mock',title:'Intensive_WebDev_B2_P1_W8_Mock', status:'Published', config:'CFG-002',publishedAt:'Today 11:30',invTotal:128,invSent:128,sections:['Technical MCQs','Programming']},
+  {id:'ASM-004',eid:'E04',batch:'B3',phase:1,week:'W5', type:'Main',title:'Intensive_WebDev_B3_P1_W5_Main', status:'Draft',     config:'CFG-002',publishedAt:'—',          invTotal:97, invSent:0,  sections:['Technical MCQs','Programming']},
+  {id:'ASM-005',eid:'E05',batch:'B3',phase:3,week:'W2', type:'Mock',title:'Intensive_WebDev_B3_P3_W2_Mock', status:'Draft',     config:'—',      publishedAt:'—',          invTotal:97, invSent:0,  sections:[]},
+  {id:'ASM-006',eid:'E07',batch:'B5',phase:1,week:'W3', type:'Main',title:'Intensive_WebDev_B5_P1_W3_Main', status:'Publishing',config:'CFG-001',publishedAt:'—',          invTotal:112,invSent:0,  sections:['Technical MCQs','Programming','React JS Coding']},
+  {id:'ASM-007',eid:'E09',batch:'B6',phase:3,week:'W4', type:'Main',title:'Intensive_WebDev_B6_P3_W4_Main', status:'Published', config:'CFG-003',publishedAt:'Yesterday',  invTotal:88, invSent:85, sections:['Technical MCQs','Programming','React JS Coding','SQL Coding']},
+];
+
+const CONFIGS=[
+  {id:'CFG-001',name:'WebDev_SQL_React_Adv',topics:'React Hooks, Context API, SQL Joins, REST APIs',sections:['Technical MCQs','Programming','React JS Coding','SQL Coding'],phases:[1,2,3],status:'Active',used:12,by:'Priya S.'},
+  {id:'CFG-002',name:'WebDev_Fundamentals',topics:'HTML, CSS, JS Fundamentals',sections:['Technical MCQs','Programming'],phases:[1],status:'Active',used:19,by:'Arjun M.'},
+  {id:'CFG-003',name:'WebDev_FullStack_P3',topics:'React, Node.js, SQL Advanced, REST',sections:['Technical MCQs','Programming','React JS Coding','SQL Coding','Assignment'],phases:[3,4],status:'Active',used:6,by:'Priya S.'},
+  {id:'CFG-004',name:'WebDev_BiWeekly_Deep',topics:'System Design, Advanced React, DB Optimization',sections:['Technical MCQs','Programming','Assignment'],phases:[2,4],status:'Under Review',used:0,by:'Ravi K.'},
+];
+
+const STUDENTS=[
+  {id:'STU-001',name:'Ananya Reddy',  email:'ananya.r@ex.com', batch:'B1',yog:2025,status:'Active'},
+  {id:'STU-002',name:'Sai Krishna',   email:'sai.k@ex.com',   batch:'B1',yog:2025,status:'Active'},
+  {id:'STU-003',name:'Lakshmi Prasad',email:'lakshmi.p@ex.com',batch:'B2',yog:2026,status:'Active'},
+  {id:'STU-004',name:'Arjun Mehta',   email:'arjun.m@ex.com', batch:'B3',yog:2026,status:'Inactive'},
+  {id:'STU-005',name:'Divya Nair',    email:'divya.n@ex.com', batch:'B3',yog:2025,status:'Active'},
+  {id:'STU-006',name:'Rahul Sharma',  email:'rahul.s@ex.com', batch:'B5',yog:2026,status:'Active'},
+  {id:'STU-007',name:'Meera Pillai',  email:'meera.p@ex.com', batch:'B6',yog:2025,status:'Active'},
+  {id:'STU-008',name:'Karthik Rao',   email:'karthik.r@ex.com',batch:'B7',yog:2026,status:'Active'},
+];
+
+const SYLLABUS=[
+  {eid:'E01',batch:'B1',phase:1,week:'W8',topics:'React Router, Advanced Hooks, Perf Optimization',status:'Approved',  configDec:'Reuse',configLinked:'CFG-001'},
+  {eid:'E02',batch:'B1',phase:2,week:'W3',topics:'Full Stack Integration, SQL Advanced, REST',    status:'In Review', configDec:'—',    configLinked:'—'},
+  {eid:'E03',batch:'B2',phase:1,week:'W8',topics:'React Router, Advanced Hooks',                  status:'Approved',  configDec:'Reuse',configLinked:'CFG-001'},
+  {eid:'E04',batch:'B3',phase:1,week:'W5',topics:'CSS Grid, Flexbox, Responsive Design',          status:'Approved',  configDec:'Reuse',configLinked:'CFG-002'},
+  {eid:'E05',batch:'B3',phase:3,week:'W2',topics:'System Design Basics, Node.js Intro',           status:'Pending',   configDec:'—',    configLinked:'—'},
+  {eid:'E07',batch:'B5',phase:1,week:'W3',topics:'JS ES6, Arrow Functions, Promises',             status:'Approved',  configDec:'Reuse',configLinked:'CFG-001'},
+  {eid:'E08',batch:'B5',phase:4,week:'W1',topics:'—',                                             status:'Not Submitted',configDec:'—', configLinked:'—'},
+  {eid:'E09',batch:'B6',phase:3,week:'W4',topics:'React, Node, SQL Integration Project',          status:'Approved',  configDec:'Reuse',configLinked:'CFG-003'},
+];
+
+const NOTIFS=[
+  {type:'ne', text:'B5 Phase 4 W1: Schedule not submitted. Enrollment is blocked.',             time:'8 min ago'},
+  {type:'nw', text:'B1 Phase 2 W3: Syllabus under review — config decision pending.',           time:'41 min ago'},
+  {type:'nok',text:'B1 P1 W8 Main & B2 P1 W8 Mock published successfully.',                     time:'2 hr ago'},
+  {type:'ni2',text:'B3 Phase 3 W2 enrollment started. Awaiting syllabus submission.',            time:'4 hr ago'},
+];
+
+const CL={
+  sections:[
+    {id:'s1',text:'Technical MCQs section present',auto:true},
+    {id:'s2',text:'Programming section present',auto:true},
+    {id:'s3',text:'Assignment section (if applicable)',auto:true},
+    {id:'s4',text:'React JS Coding present (Web Dev)',auto:true},
+    {id:'s5',text:'SQL Coding present (SQL assessments)',auto:true},
+    {id:'s6',text:'No non-standard section names',auto:true},
+  ],
+  timings:[
+    {id:'t1',text:'Start time confirmed',auto:true},
+    {id:'t2',text:'End time confirmed',auto:true},
+    {id:'t3',text:'No conflict across phase enrollments for same batch',auto:true},
+  ],
+  tags:[
+    {id:'tg1',text:'Batch tag applied',auto:true},
+    {id:'tg2',text:'Phase tag applied (P1 / P2 / P3 / P4)',auto:true},
+    {id:'tg3',text:'Week tag applied (resets from W1 per phase)',auto:true},
+    {id:'tg4',text:'Title follows: {Domain}_{Batch}_P{N}_W{N}_{Type}',auto:true},
+  ],
+  settings:[
+    {id:'se1',text:'Camera proctoring: ON',auto:false},
+    {id:'se2',text:'Audio proctoring: OFF',auto:false},
+    {id:'se3',text:'Disable exam termination: OFF',auto:false},
+    {id:'se4',text:'Inactivity warning count: 2',auto:false},
+    {id:'se5',text:'Review mistakes: OFF',auto:false},
+    {id:'se6',text:'Send results to candidates: OFF',auto:false},
+    {id:'se7',text:'Invitation email: ON',auto:false},
+    {id:'se8',text:'Reminder email: ON',auto:false},
+    {id:'se9',text:'Full screen proctoring: ON',auto:false},
+    {id:'se10',text:'Statistics access: Private',auto:false},
+    {id:'se11',text:'Hide test cases: ON',auto:false},
+  ],
+  proctoring:[
+    {id:'p1',text:'DISABLE_CAMERA_PROCTORING_WARNING rule added',auto:false},
+    {id:'p2',text:'SEB: OFF (React JS Coding assessments)',auto:false},
+  ],
+};
+
+let clState={};
+Object.values(CL).flat().forEach(i=>{clState[i.id]=i.auto;});
+
+let phFilter=null, curRole='ops', curPage='dashboard';
+
+function pb(id){const p=PHASES[id-1];return `<span class="badge ${p.bc}">${p.label}</span>`;}
+function pc(id){return PHASES[id-1].color;}
+
+function setPhFilter(p){
+  phFilter=(phFilter===p)?null:p;
+  renderPills();
+  document.getElementById('pfLabel').textContent=phFilter?`Phase ${phFilter} only`:'All Phases';
+  renderPage(curPage);
+}
+
+function renderPills(){
+  const cnts={1:0,2:0,3:0,4:0};
+  ENROLLMENTS.forEach(e=>cnts[e.phase]++);
+  document.getElementById('phPills').innerHTML=PHASES.map(p=>`
+    <div class="ph-pill ${phFilter===p.id?'sel':''}" onclick="setPhFilter(${p.id})">
+      <div class="ph-dot" style="background:${p.color}"></div>
+      <span class="ph-name">${p.label}</span>
+      <span class="ph-cnt">${cnts[p.id]}</span>
+    </div>`).join('');
+}
+
+const NAV={
+  ops:[
+    {s:'Overview',items:[{l:'Dashboard',p:'dashboard',i:'📊'},{l:'Phase Enrollments',p:'enrollments',i:'🔀'},{l:'Reports',p:'reports',i:'📋'}]},
+    {s:'Operations',items:[{l:'Students',p:'students',i:'👥'},{l:'Schedules',p:'schedule',i:'🗓'},{l:'Syllabus',p:'syllabus',i:'📄'},{l:'Configs',p:'configs',i:'⚙️'},{l:'Assessments',p:'assessments',i:'📝',b:'2',bt:'w'},{l:'Checklist',p:'checklist',i:'✅'},{l:'Invitations',p:'invitations',i:'✉️'},{l:'Link Vault',p:'links',i:'🔗'}]}
+  ],
+  onground:[{s:'Your Modules',items:[{l:'Dashboard',p:'dashboard',i:'📊'},{l:'Students',p:'students',i:'👥'},{l:'Schedules',p:'schedule',i:'🗓'},{l:'Syllabus',p:'syllabus',i:'📄'}]}],
+  content:[{s:'Your Modules',items:[{l:'Dashboard',p:'dashboard',i:'📊'},{l:'Syllabus Review',p:'syllabus',i:'📄',b:'2',bt:'w'},{l:'Config Repository',p:'configs',i:'⚙️'}]}],
+  assessment:[{s:'Your Modules',items:[{l:'Dashboard',p:'dashboard',i:'📊'},{l:'Phase Enrollments',p:'enrollments',i:'🔀'},{l:'Assessments',p:'assessments',i:'📝',b:'2',bt:'w'},{l:'Checklist',p:'checklist',i:'✅'},{l:'Invitations',p:'invitations',i:'✉️'},{l:'Link Vault',p:'links',i:'🔗'}]}],
+};
+
+function renderNav(r){
+  document.getElementById('sbNav').innerHTML=(NAV[r]||NAV.ops).map(s=>`
+    <div class="ns">${s.s}</div>
+    ${s.items.map(i=>`<div class="ni ${curPage===i.p?'active':''}" onclick="goTo('${i.p}')">
+      <span class="ni-ic">${i.i}</span>${i.l}
+      ${i.b?`<span class="nbadge ${i.bt==='w'?'w':''}">${i.b}</span>`:''}
+    </div>`).join('')}`).join('');
+}
+
+function switchRole(r){curRole=r;curPage='dashboard';renderNav(r);goTo('dashboard');}
+
+function goTo(p){
+  curPage=p;
+  document.querySelectorAll('.page').forEach(x=>x.classList.add('hidden'));
+  document.getElementById('page-'+p).classList.remove('hidden');
+  renderNav(curRole);
+  renderPage(p);
+  const T={dashboard:'Operations Dashboard',enrollments:'Phase Enrollments',students:'Student Management',schedule:'Schedule Management',syllabus:'Syllabus Review',configs:'Config Repository',assessments:'Assessments',checklist:'Validation Checklist',invitations:'Student Invitations',links:'Link Vault',reports:'Reports'};
+  document.getElementById('tbTitle').textContent=T[p]||p;
+}
+
+function renderPage(p){
+  ({dashboard:rDash,enrollments:rEnroll,students:rStudents,schedule:rSchedule,syllabus:rSyllabus,configs:rConfigs,assessments:rAssessments,checklist:rChecklist,invitations:rInvitations,links:rLinks,reports:rReports}[p]||function(){})();
+}
+
+function fEnr(){return phFilter?ENROLLMENTS.filter(e=>e.phase===phFilter):ENROLLMENTS;}
+function fAsm(){return phFilter?ASSESSMENTS.filter(a=>a.phase===phFilter):ASSESSMENTS;}
+
+// ── DASHBOARD
+function rDash(){
+  const enrs=fEnr();
+  const byPhase={};
+  enrs.forEach(e=>{if(!byPhase[e.phase])byPhase[e.phase]=[];byPhase[e.phase].push(e);});
+  const published=ASSESSMENTS.filter(a=>a.status==='Published'&&a.publishedAt.includes('Today')).length;
+  const pending=ASSESSMENTS.filter(a=>a.status==='Draft'||a.status==='Publishing').length;
+  const blocked=enrs.filter(e=>e.status==='blocked').length;
+
+  document.getElementById('page-dashboard').innerHTML=`
+    <div class="mb14">${NOTIFS.map(n=>`<div class="notif ${n.type}"><div class="nb">${n.text}</div><div class="nt">${n.time}</div></div>`).join('')}</div>
+    <div class="grid g4 mb20">
+      <div class="sc"><div class="sl">Active Enrollments</div><div class="sv">${enrs.filter(e=>e.status==='active').length}</div><div class="sd">${[...new Set(enrs.map(e=>e.batch))].length} batches · ${[...new Set(enrs.map(e=>e.phase))].length} phases running</div></div>
+      <div class="sc"><div class="sl">Published Today</div><div class="sv" style="color:var(--teal)">${published}</div><div class="sd up">↑ B1 P1 W8 · B2 P1 W8</div></div>
+      <div class="sc"><div class="sl">Pending Action</div><div class="sv" style="color:var(--amber)">${pending}</div><div class="sd w">assessments not yet published</div></div>
+      <div class="sc"><div class="sl">Blocked</div><div class="sv" style="color:var(--red)">${blocked}</div><div class="sd dn">B5 P4 — schedule missing</div></div>
+    </div>
+
+    <div class="pw">
+      <div class="pt">Batch × Phase Pipeline — All Active Enrollments</div>
+      ${Object.keys(byPhase).sort().map((ph,pi)=>{
+        const phase=PHASES[ph-1], rows=byPhase[ph];
+        return `${pi>0?'<div class="divider" style="margin:0 16px"></div>':''}<div class="pps">
+          <div class="ppl"><div style="width:9px;height:9px;border-radius:50%;background:${phase.color}"></div>
+            <span style="color:${phase.color}">${phase.label}</span>
+            <span style="color:var(--muted);font-weight:400;font-size:9.5px">${phase.cadence}</span>
+          </div>
+          <div class="pch">${SNAMES.map(s=>`<div class="pcol">${s}</div>`).join('')}<div style="width:140px;flex-shrink:0"></div></div>
+          ${rows.map(e=>{
+            const sts=PIPELINE[e.id]||Array(6).fill('pending');
+            const nd=sts.filter(s=>s==='done').length;
+            const isBl=sts.includes('blocked');
+            const sl=isBl?'⚠ Blocked':nd===6?'Complete':SNAMES[Math.min(nd,5)]+' stage';
+            const sb=isBl?'br':nd===6?'bt':nd>=4?'bb':'bs';
+            return `<div class="pr">
+              <div class="pb-l"><span>${e.batch}</span><span class="pb-s">W${e.curWeek}/${e.totWeeks}</span></div>
+              <div class="pstages">${sts.map((s,i)=>`<div class="ps ${s}">${SNAMES[i]}</div>`).join('')}</div>
+              <div class="pstat"><span class="badge ${sb}">${sl}</span></div>
+            </div>`;
+          }).join('')}
+        </div>`;
+      }).join('')}
+    </div>
+
+    <div class="grid g2">
+      <div class="card">
+        <div class="ch"><span class="ct">Upcoming — Next 7 Days</span><button class="btn btn-ghost" onclick="goTo('assessments')">View all →</button></div>
+        <div class="tw"><table>
+          <thead><tr><th>Assessment</th><th>Phase</th><th>Window</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr><td class="mono" style="font-size:10.5px">B1_P2_W3_Main</td><td>${pb(2)}</td><td class="mono" style="font-size:10.5px">Tomorrow 10:00–12:00</td><td><span class="badge bs">Draft</span></td></tr>
+            <tr><td class="mono" style="font-size:10.5px">B3_P1_W5_Main</td><td>${pb(1)}</td><td class="mono" style="font-size:10.5px">Thu 10:00–12:00</td><td><span class="badge bs">Draft</span></td></tr>
+            <tr><td class="mono" style="font-size:10.5px">B5_P1_W3_Main</td><td>${pb(1)}</td><td class="mono" style="font-size:10.5px">Fri 14:00–16:00</td><td><span class="badge bb">Publishing</span></td></tr>
+          </tbody>
+        </table></div>
+      </div>
+      <div class="card">
+        <div class="ch"><span class="ct">Phase Activity Breakdown</span></div>
+        <div class="cb">${PHASES.map(p=>{
+          const pe=ENROLLMENTS.filter(e=>e.phase===p.id);
+          const pct=pe.length?Math.round(pe.filter(e=>e.status==='active').length/pe.length*100):0;
+          return `<div style="margin-bottom:11px">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px">
+              <span style="font-size:12px;font-weight:600;color:${p.color}">${p.label} <span style="color:var(--muted);font-weight:400;font-size:10.5px">${p.cadence}</span></span>
+              <span style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted)">${pe.length} enrollments</span>
+            </div>
+            <div class="pbar"><div class="pf" style="width:${pct}%;background:${p.color}"></div></div>
+          </div>`;
+        }).join('')}</div>
+      </div>
+    </div>`;
+}
+
+// ── ENROLLMENTS
+function rEnroll(){
+  const enrs=fEnr();
+  document.getElementById('page-enrollments').innerHTML=`
+    <div class="callout ci"><strong>Phase × Batch model:</strong> Each row is an independent track. A batch can be active in any number of phases simultaneously. Week counters restart from W1 per enrollment. Naming convention includes phase tag: <span class="mono">Intensive_WebDev_B1_P2_W1_Mock</span></div>
+    <div style="display:flex;gap:10px;margin-bottom:14px;align-items:center">
+      <div style="flex:1"></div>
+      <button class="btn btn-primary btn-sm" onclick="openEnrollModal()">+ Enroll Batch in Phase</button>
+    </div>
+    <div class="card">
+      <div class="ch"><span class="ct">Active Enrollments <span style="font-weight:400;color:var(--muted);font-size:11.5px">(${enrs.length} tracks)</span></span></div>
+      <div class="tw"><table>
+        <thead><tr><th>ID</th><th>Batch</th><th>Phase</th><th>Cadence</th><th>Domain</th><th>Progress</th><th>Assessments</th><th>Status</th><th></th></tr></thead>
+        <tbody>${enrs.map(e=>{
+          const p=PHASES[e.phase-1];
+          const pct=Math.round(e.curWeek/e.totWeeks*100);
+          return `<tr>
+            <td class="mono">${e.id}</td>
+            <td><span class="tag">${e.batch}</span></td>
+            <td>${pb(e.phase)}</td>
+            <td style="font-size:11.5px;color:var(--muted)">${p.cadence}</td>
+            <td>${e.domain}</td>
+            <td><div style="display:flex;align-items:center;gap:8px"><span class="mono">W${e.curWeek}/${e.totWeeks}</span><div style="width:56px"><div class="pbar"><div class="pf" style="width:${pct}%;background:${p.color}"></div></div></div></div></td>
+            <td class="mono">${e.asmCount}</td>
+            <td><span class="badge ${e.status==='active'?'bg':'br'}">${e.status}</span></td>
+            <td><button class="btn btn-ghost btn-sm" onclick="showToast('Enrollment detail','')">View</button></td>
+          </tr>`;
+        }).join('')}</tbody>
+      </table></div>
+    </div>`;
+}
+
+function openEnrollModal(){
+  openModal('Enroll Batch in Phase',`
+    <div class="callout cw"><strong>Note:</strong> Enrolling a batch in a new phase does not stop its existing phase enrollments. All run independently. Week numbering restarts at W1 for the new enrollment.</div>
+    <div class="fr2">
+      <div class="fg"><label class="fl">Batch</label><select class="fs">${[...new Set(ENROLLMENTS.map(e=>e.batch))].map(b=>`<option>${b}</option>`).join('')}<option>B8</option></select></div>
+      <div class="fg"><label class="fl">Phase</label><select class="fs">${PHASES.map(p=>`<option value="${p.id}">${p.label} — ${p.cadence}</option>`).join('')}</select></div>
+    </div>
+    <div class="fr2">
+      <div class="fg"><label class="fl">Domain</label><select class="fs"><option>WebDev</option><option>DataScience</option></select></div>
+      <div class="fg"><label class="fl">Start Date</label><input class="fi" type="date"></div>
+    </div>
+    <div class="fg"><label class="fl">Total Weeks in This Phase</label><input class="fi" type="number" placeholder="e.g. 8" min="1"></div>
+    <div style="padding:9px;background:var(--blue-l);border-radius:var(--r);font-size:11.5px;color:var(--blue)">Preview: <span class="mono">Intensive_WebDev_B1_P2_W1_Mock</span></div>
+  `,[
+    {l:'Cancel',c:'btn-secondary',a:'closeModal()'},
+    {l:'Create Enrollment',c:'btn-primary',a:"showToast('Enrollment created','ok');closeModal()"}
+  ]);
+}
+
+// ── STUDENTS
+function rStudents(){
+  document.getElementById('page-students').innerHTML=`
+    <div style="display:flex;gap:10px;margin-bottom:14px;align-items:center">
+      <input class="fi" style="max-width:240px" placeholder="Search name, email, batch…" oninput="fStu(this.value)">
+      <select class="fs" style="max-width:120px" onchange="fStu(null,this.value)">
+        <option value="">All Batches</option>
+        ${[...new Set(STUDENTS.map(s=>s.batch))].map(b=>`<option>${b}</option>`).join('')}
+      </select>
+      <div style="flex:1"></div>
+      <button class="btn btn-secondary btn-sm" onclick="openUploadStu()">↑ Upload CSV</button>
+      <button class="btn btn-primary btn-sm" onclick="openAddStu()">+ Add Student</button>
+    </div>
+    <div class="card"><div class="ch"><span class="ct">Students</span></div>
+      <div class="tw" id="stuTbl">${stuHTML(STUDENTS)}</div>
+    </div>`;
+}
+function stuHTML(list){
+  return `<table><thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Batch</th><th>YOG</th><th>Status</th><th>Active Phase Enrollments</th><th></th></tr></thead><tbody>
+    ${list.map(s=>{
+      const enrs=ENROLLMENTS.filter(e=>e.batch===s.batch);
+      return `<tr><td class="mono">${s.id}</td><td style="font-weight:500">${s.name}</td><td class="mono" style="color:var(--muted)">${s.email}</td><td><span class="tag">${s.batch}</span></td><td>${s.yog}</td><td><span class="badge ${s.status==='Active'?'bg':'bs'}">${s.status}</span></td><td>${enrs.map(e=>pb(e.phase)).join(' ')}</td><td><button class="btn btn-ghost btn-sm">Edit</button></td></tr>`;
+    }).join('')}
+  </tbody></table>`;
+}
+function fStu(q,b){
+  let r=[...STUDENTS];
+  if(q)r=r.filter(s=>s.name.toLowerCase().includes(q.toLowerCase())||s.email.includes(q));
+  if(b)r=r.filter(s=>s.batch===b);
+  const t=document.getElementById('stuTbl');if(t)t.innerHTML=stuHTML(r);
+}
+function openUploadStu(){openModal('Upload Student CSV',`<div class="uzone" onclick="showToast('File picker','')"><div class="ui">📂</div><div class="ut">Click to select CSV · <strong>Download template</strong></div></div><div class="fg" style="margin-top:12px"><label class="fl">Assign to Batch</label><select class="fs">${[...new Set(STUDENTS.map(s=>s.batch))].map(b=>`<option>${b}</option>`).join('')}</select></div><div class="callout cw" style="margin-top:8px">Validates: duplicate emails, missing IDs, malformed formats. Preview before import.</div>`,[{l:'Cancel',c:'btn-secondary',a:'closeModal()'},{l:'Upload & Preview',c:'btn-primary',a:"showToast('Validating…','');closeModal()"}]);}
+function openAddStu(){openModal('Add Student',`<div class="fr2"><div class="fg"><label class="fl">Full Name</label><input class="fi" placeholder="e.g. Ananya Reddy"></div><div class="fg"><label class="fl">Email</label><input class="fi" placeholder="student@example.com"></div></div><div class="fr2"><div class="fg"><label class="fl">Student ID</label><input class="fi" placeholder="STU-XXX"></div><div class="fg"><label class="fl">YOG</label><input class="fi" type="number" placeholder="2025"></div></div><div class="fg"><label class="fl">Batch</label><select class="fs">${[...new Set(STUDENTS.map(s=>s.batch))].map(b=>`<option>${b}</option>`).join('')}</select></div>`,[{l:'Cancel',c:'btn-secondary',a:'closeModal()'},{l:'Add Student',c:'btn-primary',a:"showToast('Student added','ok');closeModal()"}]);}
+
+// ── SCHEDULE
+function rSchedule(){
+  document.getElementById('page-schedule').innerHTML=`
+    <div class="callout ci"><strong>Cross-phase conflict detection:</strong> A batch cannot have two assessments running at the same time regardless of which phase they belong to. Conflict check runs across all active enrollments for the same batch.</div>
+    <div style="display:flex;margin-bottom:14px"><div style="flex:1"></div><button class="btn btn-primary btn-sm" onclick="openSchedModal()">+ Submit Schedule</button></div>
+    <div class="card"><div class="ch"><span class="ct">Assessment Schedules</span></div>
+      <div class="tw"><table>
+        <thead><tr><th>Batch</th><th>Phase</th><th>Week</th><th>Type</th><th>Start</th><th>End</th><th>Cadence</th><th>Conflict</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td><span class="tag">B1</span></td><td>${pb(1)}</td><td>W8</td><td><span class="badge bp">Main</span></td><td class="mono">10:00 AM</td><td class="mono">12:00 PM</td><td>Weekly</td><td><span class="badge bg">None</span></td><td><span class="badge bg">Confirmed</span></td></tr>
+          <tr><td><span class="tag">B1</span></td><td>${pb(2)}</td><td>W3</td><td><span class="badge bp">Main</span></td><td class="mono">2:00 PM</td><td class="mono">4:00 PM</td><td>Bi-Weekly</td><td><span class="badge bg">None</span></td><td><span class="badge bg">Confirmed</span></td></tr>
+          <tr><td><span class="tag">B3</span></td><td>${pb(1)}</td><td>W5</td><td><span class="badge bp">Main</span></td><td class="mono">10:00 AM</td><td class="mono">12:00 PM</td><td>Weekly</td><td><span class="badge bg">None</span></td><td><span class="badge ba">Pending Review</span></td></tr>
+          <tr><td><span class="tag">B3</span></td><td>${pb(3)}</td><td>W2</td><td><span class="badge bb">Mock</span></td><td class="mono">3:00 PM</td><td class="mono">4:00 PM</td><td>Weekly</td><td><span class="badge bg">None</span></td><td><span class="badge bg">Confirmed</span></td></tr>
+          <tr><td><span class="tag">B5</span></td><td>${pb(1)}</td><td>W3</td><td><span class="badge bp">Main</span></td><td class="mono">10:00 AM</td><td class="mono">12:00 PM</td><td>Weekly</td><td><span class="badge bg">None</span></td><td><span class="badge bg">Confirmed</span></td></tr>
+          <tr style="background:var(--red-l)"><td><span class="tag">B5</span></td><td>${pb(4)}</td><td>W1</td><td>—</td><td>—</td><td>—</td><td>Bi-Weekly</td><td>—</td><td><span class="badge br">Not Submitted</span></td></tr>
+        </tbody>
+      </table></div>
+    </div>`;
+}
+function openSchedModal(){openModal('Submit Assessment Schedule',`<div class="fr2"><div class="fg"><label class="fl">Batch</label><select class="fs">${[...new Set(ENROLLMENTS.map(e=>e.batch))].map(b=>`<option>${b}</option>`).join('')}</select></div><div class="fg"><label class="fl">Phase Enrollment</label><select class="fs">${PHASES.map(p=>`<option>${p.label} — ${p.cadence}</option>`).join('')}</select></div></div><div class="fg"><label class="fl">Week (within this phase, resets at W1)</label><input class="fi" placeholder="e.g. W1, W2…"><div class="fh">Independent counter per phase enrollment.</div></div><div class="fg"><label class="fl">Type</label><select class="fs"><option>Mock</option><option>Main</option></select></div><div class="fr2"><div class="fg"><label class="fl">Start Time</label><input class="fi" type="time" value="10:00"></div><div class="fg"><label class="fl">End Time</label><input class="fi" type="time" value="12:00"></div></div><div style="padding:9px;background:var(--blue-l);border-radius:var(--r);font-size:11.5px;color:var(--blue)">Checks time conflicts across all phase enrollments for this batch.</div>`,[{l:'Cancel',c:'btn-secondary',a:'closeModal()'},{l:'Submit',c:'btn-primary',a:"showToast('Schedule submitted','ok');closeModal()"}]);}
+
+// ── SYLLABUS
+function rSyllabus(){
+  document.getElementById('page-syllabus').innerHTML=`
+    <div style="display:flex;margin-bottom:14px"><div style="flex:1"></div><button class="btn btn-primary btn-sm" onclick="openSylModal()">+ Upload Syllabus</button></div>
+    <div class="card"><div class="ch"><span class="ct">Syllabus Queue</span></div>
+      <div class="tw"><table>
+        <thead><tr><th>Batch</th><th>Phase</th><th>Week</th><th>Topics</th><th>Status</th><th>Config Decision</th><th>Config</th><th></th></tr></thead>
+        <tbody>${SYLLABUS.map(s=>`<tr>
+          <td><span class="tag">${s.batch}</span></td><td>${pb(s.phase)}</td><td>${s.week}</td>
+          <td style="max-width:170px;font-size:11.5px;color:var(--muted)">${s.topics.length>50?s.topics.slice(0,50)+'…':s.topics}</td>
+          <td><span class="badge ${s.status==='Approved'?'bg':s.status==='In Review'?'bb':s.status==='Pending'?'ba':'br'}">${s.status}</span></td>
+          <td><span class="badge ${s.configDec==='Reuse'?'bt':s.configDec==='—'?'bs':'bb'}">${s.configDec}</span></td>
+          <td class="mono" style="font-size:10.5px;color:var(--muted)">${s.configLinked}</td>
+          <td><button class="btn btn-ghost btn-sm" onclick="openSylReview('${s.eid}')">Review</button></td>
+        </tr>`).join('')}</tbody>
+      </table></div>
+    </div>`;
+}
+function openSylReview(eid){
+  const s=SYLLABUS.find(x=>x.eid===eid);
+  openModal(`Syllabus Review — ${s.batch} ${PHASES[s.phase-1].label} ${s.week}`,`
+    <div class="fg"><label class="fl">Topics</label><div style="background:var(--surface);border:1px solid var(--border2);border-radius:var(--r);padding:9px 11px;font-size:12.5px">${s.topics||'Not submitted'}</div></div>
+    <div class="fg"><label class="fl">Config Decision</label><select class="fs"><option ${s.configDec==='Reuse'?'selected':''}>Reuse</option><option ${s.configDec==='New'?'selected':''}>Create New</option><option ${s.configDec==='—'?'selected':''}>—</option></select></div>
+    <div class="fg"><label class="fl">Link Config (shown only for phases ${PHASES[s.phase-1].label} is compatible with)</label>
+      <select class="fs"><option value="">— Select —</option>${CONFIGS.filter(c=>c.status==='Active'&&c.phases.includes(s.phase)).map(c=>`<option>${c.name}</option>`).join('')}</select>
+      <div class="fh">Only configs marked compatible with ${PHASES[s.phase-1].label} are shown here.</div>
+    </div>
+    <div class="fg"><label class="fl">Notes</label><textarea class="fta" placeholder="Notes for Assessment Team…"></textarea></div>
+  `,[{l:'Cancel',c:'btn-secondary',a:'closeModal()'},{l:'Approve & Notify',c:'btn-teal',a:"showToast('Approved. Team notified.','ok');closeModal()"}]);
+}
+function openSylModal(){openModal('Upload Syllabus',`<div class="fr2"><div class="fg"><label class="fl">Batch</label><select class="fs">${[...new Set(ENROLLMENTS.map(e=>e.batch))].map(b=>`<option>${b}</option>`).join('')}</select></div><div class="fg"><label class="fl">Phase</label><select class="fs">${PHASES.map(p=>`<option>${p.label}</option>`).join('')}</select></div></div><div class="fg"><label class="fl">Week (within this phase)</label><input class="fi" placeholder="e.g. W1"></div><div class="fg"><label class="fl">Topics Covered</label><textarea class="fta" placeholder="List topics for this assessment…"></textarea></div>`,[{l:'Cancel',c:'btn-secondary',a:'closeModal()'},{l:'Submit',c:'btn-primary',a:"showToast('Submitted. Content Team notified.','ok');closeModal()"}]);}
+
+// ── CONFIGS
+function rConfigs(){
+  document.getElementById('page-configs').innerHTML=`
+    <div style="display:flex;gap:10px;margin-bottom:14px;align-items:center">
+      <input class="fi" style="max-width:220px" placeholder="Search configs…">
+      <select class="fs" style="max-width:130px"><option value="">All Phases</option>${PHASES.map(p=>`<option value="${p.id}">${p.label}</option>`).join('')}</select>
+      <div style="flex:1"></div>
+      <button class="btn btn-primary btn-sm" onclick="openNewCfg()">+ New Config</button>
+    </div>
+    <div class="card"><div class="ch"><span class="ct">Config Repository</span></div>
+      <div class="tw"><table>
+        <thead><tr><th>ID</th><th>Name</th><th>Compatible Phases</th><th>Topics</th><th>Sections</th><th>Status</th><th>Used</th><th></th></tr></thead>
+        <tbody>${CONFIGS.map(c=>`<tr>
+          <td class="mono">${c.id}</td><td style="font-weight:500;font-size:12.5px">${c.name}</td>
+          <td>${c.phases.map(p=>pb(p)).join(' ')}</td>
+          <td style="font-size:11.5px;color:var(--muted);max-width:140px">${c.topics.length>45?c.topics.slice(0,45)+'…':c.topics}</td>
+          <td style="font-size:10.5px">${c.sections.map(s=>`<span class="tag" style="margin:1px">${s.split(' ')[0]}</span>`).join('')}</td>
+          <td><span class="badge ${c.status==='Active'?'bg':'ba'}">${c.status}</span></td>
+          <td class="mono">${c.used}×</td>
+          <td style="display:flex;gap:3px">
+            <button class="btn btn-ghost btn-sm" onclick="openCfgDetail('${c.id}')">View</button>
+            <button class="btn btn-ghost btn-sm" onclick="showToast('Link copied','ok')">Copy</button>
+          </td>
+        </tr>`).join('')}</tbody>
+      </table></div>
+    </div>`;
+}
+function openNewCfg(){openModal('New Config',`<div class="fg"><label class="fl">Config Name</label><input class="fi" placeholder="e.g. WebDev_ReactSQL_Advanced"></div><div class="fg"><label class="fl">Topin Config Link</label><input class="fi" placeholder="https://topin.io/config/…"></div><div class="fg"><label class="fl">Compatible Phases</label><div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:4px">${PHASES.map(p=>`<label style="display:flex;align-items:center;gap:5px;cursor:pointer;font-size:12px"><input type="checkbox"> ${p.label}</label>`).join('')}</div><div class="fh">Config appears as reuse candidate only for syllabus in matching phases.</div></div><div class="fg"><label class="fl">Topics</label><input class="fi" placeholder="React, SQL, REST APIs…"></div><div class="fg"><label class="fl">Sections</label><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:4px">${['Technical MCQs','Programming','Assignment','React JS Coding','SQL Coding'].map(s=>`<label style="display:flex;align-items:center;gap:5px;cursor:pointer;font-size:12px"><input type="checkbox" checked> ${s}</label>`).join('')}</div></div>`,[{l:'Cancel',c:'btn-secondary',a:'closeModal()'},{l:'Save Config',c:'btn-primary',a:"showToast('Config saved','ok');closeModal()"}]);}
+function openCfgDetail(id){
+  const c=CONFIGS.find(x=>x.id===id);
+  openModal(`Config — ${c.name}`,`<div class="grid g2" style="margin-bottom:14px">${[['ID',`<span class="mono">${c.id}</span>`],['Status',`<span class="badge ${c.status==='Active'?'bg':'ba'}">${c.status}</span>`],['Used',`<strong>${c.used}×</strong>`],['By',c.by]].map(([l,v])=>`<div style="background:var(--surface);border-radius:var(--r);padding:9px 11px"><div style="font-size:9.5px;text-transform:uppercase;color:var(--muted);font-weight:600">${l}</div><div style="margin-top:3px;font-size:12.5px">${v}</div></div>`).join('')}</div><div class="fg"><label class="fl">Compatible Phases</label><div style="display:flex;gap:5px">${c.phases.map(p=>pb(p)).join('')}</div></div><div class="fg"><label class="fl">Sections</label><div style="display:flex;flex-wrap:wrap;gap:5px">${c.sections.map(s=>`<span class="tag">${s}</span>`).join('')}</div></div><div class="fg"><label class="fl">Topics</label><div style="font-size:12.5px;color:var(--ink2)">${c.topics}</div></div>`,[{l:'Close',c:'btn-secondary',a:'closeModal()'},{l:'Share with Assessment Team',c:'btn-teal',a:`showToast('Config shared','ok');closeModal()`}]);
+}
+
+// ── ASSESSMENTS
+function rAssessments(){
+  const asms=fAsm();
+  document.getElementById('page-assessments').innerHTML=`
+    <div style="display:flex;margin-bottom:14px"><div style="flex:1"></div><button class="btn btn-primary btn-sm" onclick="openCreateAsm()">+ Create Assessment</button></div>
+    <div class="card"><div class="ch"><span class="ct">Assessments</span></div>
+      <div class="tw"><table>
+        <thead><tr><th>ID</th><th>Title</th><th>Batch</th><th>Phase</th><th>Week</th><th>Type</th><th>Config</th><th>Status</th><th></th></tr></thead>
+        <tbody>${asms.map(a=>`<tr>
+          <td class="mono" style="font-size:10.5px">${a.id}</td>
+          <td class="mono" style="font-size:10.5px;max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${a.title}</td>
+          <td><span class="tag">${a.batch}</span></td>
+          <td>${pb(a.phase)}</td>
+          <td class="mono">${a.week}</td>
+          <td><span class="badge ${a.type==='Main'?'bp':'bb'}">${a.type}</span></td>
+          <td class="mono" style="font-size:10.5px;color:var(--muted)">${a.config}</td>
+          <td><span class="badge ${a.status==='Published'?'bg':a.status==='Publishing'?'bb':a.status==='Draft'?'bs':'br'}">${a.status}</span></td>
+          <td style="display:flex;gap:3px">
+            <button class="btn btn-ghost btn-sm" onclick="goTo('checklist')">Checklist</button>
+            ${a.status==='Draft'?`<button class="btn btn-primary btn-sm" onclick="tryPublish('${a.id}')">Publish</button>`:''}
+          </td>
+        </tr>`).join('')}</tbody>
+      </table></div>
+    </div>`;
+}
+function tryPublish(id){
+  const done=Object.values(clState).filter(Boolean).length,total=Object.keys(clState).length;
+  if(done<total){openModal('Cannot Publish',`<div style="padding:16px;background:var(--red-l);border-radius:var(--r);text-align:center"><div style="font-size:22px;margin-bottom:8px">🚫</div><div style="font-weight:600;color:var(--red);margin-bottom:6px">Checklist incomplete</div><div style="font-size:12.5px;color:var(--ink2)">${done}/${total} items verified. Complete all before publishing.</div></div><div style="margin-top:14px;text-align:center"><button class="btn btn-secondary" onclick="closeModal();goTo('checklist')">Go to Checklist</button></div>`,[]);}
+  else{showToast('Publishing…','');setTimeout(()=>showToast('Published. Links stored.','ok'),1400);closeModal();}
+}
+function openCreateAsm(){openModal('Create Assessment',`<div class="fr2"><div class="fg"><label class="fl">Batch</label><select class="fs">${[...new Set(ENROLLMENTS.map(e=>e.batch))].map(b=>`<option>${b}</option>`).join('')}</select></div><div class="fg"><label class="fl">Phase Enrollment</label><select class="fs">${PHASES.map(p=>`<option value="${p.id}">${p.label}</option>`).join('')}</select></div></div><div class="fr2"><div class="fg"><label class="fl">Week (within phase)</label><input class="fi" placeholder="e.g. W1"><div class="fh">Resets from W1 per enrollment.</div></div><div class="fg"><label class="fl">Type</label><select class="fs"><option>Mock</option><option>Main</option></select></div></div><div class="fg"><label class="fl">Config</label><select class="fs"><option value="">— Select —</option>${CONFIGS.filter(c=>c.status==='Active').map(c=>`<option>${c.name}</option>`).join('')}</select></div><div class="fg"><label class="fl">Auto-generated Title</label><input class="fi" value="Intensive_WebDev_B1_P2_W4_Mock" style="font-family:'IBM Plex Mono',monospace;font-size:11.5px"><div class="fh">Format: Intensive_{Domain}_{Batch}_P{Phase}_W{Week}_{Type}</div></div><div class="fr2"><div class="fg"><label class="fl">Start Time</label><input class="fi" type="time" value="10:00"></div><div class="fg"><label class="fl">End Time</label><input class="fi" type="time" value="12:00"></div></div><div style="padding:9px;background:var(--blue-l);border-radius:var(--r);font-size:11.5px;color:var(--blue)">Conflict check runs across all active phase enrollments for this batch.</div>`,[{l:'Cancel',c:'btn-secondary',a:'closeModal()'},{l:'Create & Go to Checklist',c:'btn-primary',a:`closeModal();goTo('checklist');showToast('Assessment created','ok')`}]);}
+
+// ── CHECKLIST
+function rChecklist(){
+  const all=Object.values(CL).flat(),done=all.filter(i=>clState[i.id]).length,pct=Math.round(done/all.length*100);
+  const sec=(title,items,icon)=>`
+    <div class="sdiv"><span class="sdl">${icon} ${title}</span><div class="sdline"></div><span style="font-size:10.5px;color:var(--muted)">${items.filter(i=>clState[i.id]).length}/${items.length}</span></div>
+    ${items.map(i=>`<div class="cli ${clState[i.id]?'chk':''}" onclick="togCL('${i.id}')"><div class="clb">${clState[i.id]?'✓':''}</div><span class="clt">${i.text}</span><span class="${i.auto?'cla':'clm'}">${i.auto?'AUTO':'MANUAL'}</span></div>`).join('')}`;
+  document.getElementById('page-checklist').innerHTML=`
+    <div class="card mb14"><div class="cb">
+      <div style="display:flex;align-items:center;gap:18px">
+        <div><div style="font-size:10px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.06em">Checklist Progress</div>
+          <div style="font-size:24px;font-weight:700;color:${pct===100?'var(--teal)':'var(--ink)'};margin-top:2px">${done}/${all.length} <span style="font-size:13px;font-weight:400;color:var(--muted)">verified</span></div>
+        </div>
+        <div style="flex:1"><div class="pbar" style="height:8px"><div class="pf ${pct===100?'done':''}" style="width:${pct}%"></div></div></div>
+        <div style="font-size:26px;font-weight:700;color:${pct===100?'var(--teal)':'var(--blue)'}">${pct}%</div>
+        ${pct===100?`<button class="btn btn-teal" onclick="goTo('assessments');showToast('Publish unlocked','ok')">Publish Assessment →</button>`:`<button class="btn btn-secondary" style="opacity:.45;cursor:not-allowed" disabled>Complete checklist first</button>`}
+      </div>
+    </div></div>
+    <div style="display:flex;gap:9px;margin-bottom:14px;align-items:center">
+      <div style="padding:6px 10px;background:var(--blue-l);border-radius:var(--r);font-size:10.5px;color:var(--blue);font-weight:600">AUTO — system validated</div>
+      <div style="padding:6px 10px;background:var(--amber-l);border-radius:var(--r);font-size:10.5px;color:var(--amber);font-weight:600">MANUAL — verify in Topin</div>
+      <div style="flex:1"></div>
+      <button class="btn btn-ghost btn-sm" onclick="autoAllCL()">Auto-check all AUTO items</button>
+    </div>
+    <div class="card"><div class="ch"><span class="ct mono" style="font-size:12px">Intensive_WebDev_B1_P2_W3_Main</span>${pb(2)}<span class="badge bp">Main</span></div>
+      <div class="cb">
+        ${sec('Section Names',CL.sections,'📋')}
+        ${sec('Timings (cross-phase conflict checked)',CL.timings,'🕐')}
+        ${sec('Title, Tags & Phase Label',CL.tags,'🏷')}
+        ${sec('Assessment Settings (verify in Topin)',CL.settings,'⚙️')}
+        ${sec('Proctoring Rules',CL.proctoring,'📷')}
+      </div>
+    </div>`;
+}
+function togCL(id){clState[id]=!clState[id];rChecklist();}
+function autoAllCL(){Object.values(CL).flat().filter(i=>i.auto).forEach(i=>{clState[i.id]=true;});rChecklist();showToast('Auto items checked','ok');}
+
+// ── INVITATIONS
+function rInvitations(){
+  const asms=fAsm();
+  document.getElementById('page-invitations').innerHTML=`
+    <div style="display:flex;margin-bottom:14px"><div style="flex:1"></div><button class="btn btn-primary btn-sm" onclick="openSendInv()">✉ Send Invitations</button></div>
+    <div class="card"><div class="ch"><span class="ct">Invitation Status</span></div>
+      <div class="tw"><table>
+        <thead><tr><th>Assessment</th><th>Phase</th><th>Type</th><th>Total</th><th>Sent</th><th>Rate</th><th></th></tr></thead>
+        <tbody>${asms.map(a=>`<tr>
+          <td class="mono" style="font-size:10.5px">${a.title.replace('Intensive_WebDev_','')}</td>
+          <td>${pb(a.phase)}</td>
+          <td><span class="badge ${a.type==='Main'?'bp':'bb'}">${a.type}</span></td>
+          <td>${a.invTotal}</td><td>${a.invSent}</td>
+          <td>${a.invSent===0&&a.status!=='Published'?`<span class="badge br">Pending publish</span>`:a.invSent===0?`<span class="badge bs">Not sent</span>`:`<div style="display:flex;align-items:center;gap:6px"><div style="width:56px"><div class="pbar"><div class="pf done" style="width:${Math.round(a.invSent/a.invTotal*100)}%"></div></div></div><span style="font-size:11px;color:var(--muted)">${Math.round(a.invSent/a.invTotal*100)}%</span></div>`}</td>
+          <td>${a.status==='Published'&&a.invSent===0?`<button class="btn btn-primary btn-sm" onclick="showToast('Sending…','ok')">Send now</button>`:a.status==='Published'&&a.invSent<a.invTotal?`<button class="btn btn-secondary btn-sm" onclick="showToast('Resending failed…','')">Resend failed</button>`:`<button class="btn btn-secondary btn-sm" style="opacity:.4" disabled>Blocked</button>`}</td>
+        </tr>`).join('')}</tbody>
+      </table></div>
+    </div>`;
+}
+function openSendInv(){openModal('Send Invitations',`<div class="fg"><label class="fl">Assessment</label><select class="fs">${ASSESSMENTS.filter(a=>a.status==='Published').map(a=>`<option>${a.title}</option>`).join('')}</select></div><div class="fg"><label class="fl">Student Source</label><div style="display:flex;flex-direction:column;gap:7px;margin-top:4px"><label style="display:flex;align-items:center;gap:8px;cursor:pointer;padding:9px;border:1px solid var(--border);border-radius:var(--r)"><input type="radio" name="src" checked><div><div style="font-size:12.5px;font-weight:500">Pull from batch roster</div><div class="fh">Uses stored student data.</div></div></label><label style="display:flex;align-items:center;gap:8px;cursor:pointer;padding:9px;border:1px solid var(--border);border-radius:var(--r)"><input type="radio" name="src"><div><div style="font-size:12.5px;font-weight:500">Upload CSV</div><div class="fh">Fresh list for this assessment.</div></div></label></div></div>`,[{l:'Cancel',c:'btn-secondary',a:'closeModal()'},{l:'Send Invitations',c:'btn-teal',a:`showToast('Invitations queued','ok');closeModal()`}]);}
+
+// ── LINKS
+function rLinks(){
+  const pub=ASSESSMENTS.filter(a=>a.status==='Published');
+  document.getElementById('page-links').innerHTML=`
+    <div style="display:flex;gap:10px;margin-bottom:14px;align-items:center">
+      <input class="fi" style="max-width:240px" placeholder="Search batch, phase, week…">
+      <div style="flex:1"></div>
+      <button class="btn btn-secondary btn-sm" onclick="showToast('Exported','ok')">↓ Export CSV</button>
+    </div>
+    ${pub.map(a=>`<div class="card mb14">
+      <div class="ch"><span class="ct mono" style="font-size:12px">${a.title}</span>${pb(a.phase)}<span class="badge ${a.type==='Main'?'bp':'bb'}">${a.type}</span><span class="badge bg">Published</span><span class="mono" style="font-size:10px;color:var(--muted);margin-left:4px">${a.publishedAt}</span></div>
+      <div class="cb"><div class="lv">
+        <div class="lvi"><div class="lvl">Config Link</div><div class="lvv" onclick="showToast('Copied','ok')">https://topin.io/config/${a.config.toLowerCase()}</div></div>
+        <div class="lvi"><div class="lvl">Assessment Link</div><div class="lvv" onclick="showToast('Copied','ok')">https://topin.io/assess/${a.id.toLowerCase()}</div></div>
+        <div class="lvi"><div class="lvl">Exam PIN</div><div class="lvv" onclick="showToast('PIN copied','ok')">•••••• (click to copy)</div></div>
+        <div class="lvi"><div class="lvl">Attendance Marker</div><div class="lvv" onclick="showToast('Copied','ok')">https://topin.io/attend/${a.id.toLowerCase()}</div></div>
+      </div></div>
+    </div>`).join('')}
+    <div style="padding:20px;text-align:center;color:var(--muted);font-size:12.5px;background:var(--white);border:1px solid var(--border);border-radius:var(--rl)">Links auto-stored on publish. Only published assessments appear here.</div>`;
+}
+
+// ── REPORTS
+function rReports(){
+  document.getElementById('page-reports').innerHTML=`<div class="grid g3">${[
+    {t:'Weekly Assessment Summary',d:'All assessments across all phases: status, invitation rate, checklist compliance',i:'📊'},
+    {t:'Phase Coverage Report',d:'Batch × Phase enrollments — confirmed vs pending assessments per period',i:'📋'},
+    {t:'Config Usage by Phase',d:'Which phases reuse vs. create new configs most often — usage frequency',i:'⚙️'},
+    {t:'Invitation Delivery Report',d:'Per-assessment across all phases: sent, delivered, failed, bounced',i:'✉️'},
+    {t:'Cross-Phase Conflict Log',d:'Historical conflicts between phase enrollments for same batch',i:'⚠️'},
+    {t:'Publishing Audit Log',d:'Every publish attempt: who, when, outcome, retries — filterable by phase',i:'🔐'},
+  ].map(r=>`<div class="card" style="cursor:pointer" onmouseover="this.style.boxShadow='var(--shm)'" onmouseout="this.style.boxShadow='var(--sh)'"><div class="cb"><div style="font-size:22px;margin-bottom:9px">${r.i}</div><div style="font-weight:600;margin-bottom:5px;font-size:13px">${r.t}</div><div style="font-size:11.5px;color:var(--muted);margin-bottom:13px">${r.d}</div><div style="display:flex;align-items:center;justify-content:space-between"><div style="display:flex;gap:4px">${PHASES.map(p=>`<span style="width:8px;height:8px;border-radius:50%;background:${p.color};display:inline-block"></span>`).join('')}</div><button class="btn btn-primary btn-sm" onclick="showToast('Generating…','');setTimeout(()=>showToast('Report ready','ok'),1100)">Generate</button></div></div></div>`).join('')}</div>`;
+}
+
+// ── MODAL & TOAST
+function openModal(title,body,buttons){
+  document.getElementById('mTtl').textContent=title;
+  document.getElementById('mBody').innerHTML=body;
+  document.getElementById('mFtr').innerHTML=(buttons||[]).map(b=>`<button class="btn ${b.c}" onclick="${b.a}">${b.l}</button>`).join('');
+  document.getElementById('mBd').classList.remove('hidden');
+}
+function closeModal(){document.getElementById('mBd').classList.add('hidden');}
+document.getElementById('mBd').addEventListener('click',function(e){if(e.target===this)closeModal();});
+
+function showToast(msg,type){
+  const c=document.getElementById('tc'),t=document.createElement('div');
+  t.className=`toast ${type==='ok'?'ok':type==='err'?'err':type==='warn'?'warn':''}`;
+  t.innerHTML=`<span>${type==='ok'?'✓':type==='err'?'✕':'ℹ'}</span> ${msg}`;
+  c.appendChild(t);
+  setTimeout(()=>{t.style.opacity='0';t.style.transition='opacity .25s';setTimeout(()=>t.remove(),250);},2400);
+}
+
+// ── INIT
+renderPills();
+renderNav(curRole);
+goTo('dashboard');
+</script>
+</body>
+</html>
